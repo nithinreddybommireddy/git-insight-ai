@@ -21,6 +21,9 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.ResourceAccessException;
+import java.util.concurrent.atomic.AtomicLong;
 
 import java.time.Duration;
 import java.util.*;
@@ -82,6 +85,7 @@ public class GeminiService {
     /** How long successful (real) AI responses are cached — cuts Gemini spend on repeat views. */
     private static final Duration AI_CACHE_TTL = Duration.ofHours(1);
 
+    private final AtomicLong blockedUntilMillis = new AtomicLong();
     private final RestClient restClient;
     private final String apiKey;
     private final boolean enabled;
@@ -309,6 +313,9 @@ public class GeminiService {
             return getFallbackResponse(taskName);
         }
 
+        if (System.currentTimeMillis() < blockedUntilMillis.get()) {
+            return unavailableResponse(taskName);
+        }
         try {
             Map<String, Object> requestBody = buildGeminiRequest(prompt, maxOutputTokens, responseSchema);
 
@@ -324,13 +331,37 @@ public class GeminiService {
 
             return extractText(response);
 
+        } catch (RestClientResponseException e) {
+            int status = e.getStatusCode().value();
+            long cooldown = cooldownMillis(status, e.getResponseBodyAsString());
+            if (cooldown > 0) blockFor(cooldown);
+            log.warn("Gemini request failed for {} (HTTP {}, cooldown {} ms)", taskName, status, cooldown);
+            return unavailableResponse(taskName);
+        } catch (ResourceAccessException e) {
+            blockFor(30_000);
+            log.warn("Gemini transport unavailable for {}", taskName);
+            return unavailableResponse(taskName);
         } catch (Exception e) {
-            log.error("Gemini API call failed for {}", taskName, e);
-            // Keep the existing contract for Enhanced Insights (null → frontend
-            // falls back to the rule-based insights). Everything else gets a
-            // friendly, non-technical message.
-            return "Enhanced Insights".equals(taskName) ? null : FALLBACK_UNAVAILABLE;
+            log.warn("Gemini request failed for {} ({})", taskName, e.getClass().getSimpleName());
+            return unavailableResponse(taskName);
         }
+    }
+
+    static long cooldownMillis(int status, String body) {
+        if (status == 400 && body != null
+                && body.toLowerCase(Locale.ROOT).contains("user location is not supported")) return 300_000;
+        if (status == 401 || status == 403) return 300_000;
+        if (status == 429) return 60_000;
+        if (status >= 500 && status <= 599) return 30_000;
+        return 0;
+    }
+
+    private void blockFor(long millis) {
+        blockedUntilMillis.accumulateAndGet(System.currentTimeMillis() + millis, Math::max);
+    }
+
+    private String unavailableResponse(String taskName) {
+        return "Enhanced Insights".equals(taskName) ? null : FALLBACK_UNAVAILABLE;
     }
 
     @SuppressWarnings("unchecked")
