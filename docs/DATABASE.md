@@ -1,6 +1,6 @@
 # 🗄 Database Design (PostgreSQL)
 
-Two databases — one per owning service (JPA `ddl-auto: update`).
+Production uses one PostgreSQL database with service-owned schemas. Local Compose uses separate databases with explicit `public` schemas. See [Database restoration and deployment](DATABASE_RESTORATION.md).
 
 ## auth-service → `gitinsight_auth`
 
@@ -67,6 +67,6 @@ Indexes: `idx_score_username` (username), `idx_score_username_created` (username
 
 ## Notes
 
-- `ddl-auto: update` creates/updates tables automatically on service startup.
+- Hibernate validates the configured schema. Auth and GitHub use versioned Flyway SQL. Production runs migrations through a separate maintenance connection.
 - There is intentionally **no cross-service foreign key** between auth-service and github-service tables — they communicate via REST.
 - Secrets (JWT secret, GITHUB_TOKEN, GEMINI_API_KEY) are environment variables, never stored in the database.

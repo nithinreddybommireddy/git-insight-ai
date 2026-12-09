@@ -3,15 +3,21 @@ spring:
     name: auth-service
 
   datasource:
-    # DATABASE_URL / DATABASE_USERNAME / DATABASE_PASSWORD are the production
-    # names; the SPRING_DATASOURCE_* forms (used by docker-compose) still work
-    # and take precedence when both are set (relaxed binding).
-        url: ${SPRING_DATASOURCE_URL}
-        username: ${SPRING_DATASOURCE_USERNAME}
-        password: ${SPRING_DATASOURCE_PASSWORD}
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      schema: ${gitinsight.database.schema}
+  flyway:
+    # Production migrations are run by an operator outside service startup.
+    enabled: false
+    default-schema: ${gitinsight.database.schema}
+    schemas: ${gitinsight.database.schema}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: ${gitinsight.database.schema}
     show-sql: false
     # Production: don't keep a lazy-load session open during view/serialization.
     open-in-view: false
@@ -120,3 +126,7 @@ logging:
   level:
     org.springframework.security: INFO
     com.gitinsight.authservice: INFO
+
+gitinsight:
+  database:
+    schema: gitinsight_auth

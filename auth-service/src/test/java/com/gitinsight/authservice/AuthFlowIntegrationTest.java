@@ -14,6 +14,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -57,6 +58,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthFlowIntegrationTest {
 
     private static final String PASSWORD = "Sup3r-secret";
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Autowired
     private MockMvc mockMvc;
@@ -157,6 +161,12 @@ class AuthFlowIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(data.path("user").path("email").asText()).isEqualTo(email);
         org.assertj.core.api.Assertions.assertThat(data.path("user").path("role").asText()).isEqualTo("USER");
         org.assertj.core.api.Assertions.assertThat(userRepository.findByEmail(email)).isPresent();
+        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from gitinsight_auth.users where email = ?", Integer.class, email))
+                .isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'users'",
+                Integer.class)).isZero();
 
         List<String> setCookies = result.getResponse().getHeaders("Set-Cookie");
         org.assertj.core.api.Assertions.assertThat(
