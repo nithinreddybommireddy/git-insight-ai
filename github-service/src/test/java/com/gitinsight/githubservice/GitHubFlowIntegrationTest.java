@@ -21,6 +21,7 @@ import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -56,6 +57,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class GitHubFlowIntegrationTest {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Autowired
     private MockMvc mockMvc;
@@ -387,6 +391,12 @@ class GitHubFlowIntegrationTest {
         // Two snapshots persisted (record + generate), ordered ascending.
         List<ScoreHistory> saved = scoreHistoryRepository.findAll();
         assertThat(saved).hasSize(2);
+        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from gitinsight_github.score_history where username = ?", Integer.class, "report-dev"))
+                .isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'score_history'",
+                Integer.class)).isZero();
         assertThat(saved.get(0).getUsername()).isEqualTo("report-dev");
         assertThat(saved.get(0).getOverallScore()).isGreaterThanOrEqualTo(0);
     }

@@ -6,10 +6,13 @@ spring:
     url: ${SPRING_DATASOURCE_URL}
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
-
+    hikari:
+      schema: ${gitinsight.database.schema}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: ${gitinsight.database.schema}
     show-sql: ${SHOW_SQL:false}
     open-in-view: false
 
@@ -41,3 +44,7 @@ app:
   cors:
     # Same env-driven convention as auth/github/gateway: CORS_ALLOWED_ORIGINS.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+gitinsight:
+  database:
+    schema: gitinsight_analytics

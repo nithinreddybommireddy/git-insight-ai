@@ -78,6 +78,9 @@ services:
       target: github-service
     environment:
       SPRING_DATASOURCE_URL: ${GITHUB_DATABASE_URL:-jdbc:postgresql://postgres:5432/gitinsight_github}
+      GITINSIGHT_DATABASE_SCHEMA: ${GITHUB_DATABASE_SCHEMA:-public}
+      SPRING_FLYWAY_ENABLED: ${GITHUB_FLYWAY_ENABLED:-true}
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: ${GITHUB_FLYWAY_BASELINE_ON_MIGRATE:-true}
       SPRING_DATASOURCE_USERNAME: ${DATABASE_USERNAME:-postgres}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       EUREKA_URL: http://eureka-server:8761/eureka/
@@ -113,6 +116,7 @@ services:
       target: analytics-service
     environment:
       SPRING_DATASOURCE_URL: ${ANALYTICS_DATABASE_URL:-jdbc:postgresql://postgres:5432/gitinsight_analytics}
+      GITINSIGHT_DATABASE_SCHEMA: ${ANALYTICS_DATABASE_SCHEMA:-public}
       SPRING_DATASOURCE_USERNAME: ${DATABASE_USERNAME:-postgres}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       EUREKA_URL: http://eureka-server:8761/eureka/
@@ -130,6 +134,9 @@ services:
       target: auth-service
     environment:
         SPRING_DATASOURCE_URL: ${AUTH_DATABASE_URL:-jdbc:postgresql://postgres:5432/gitinsight_auth}
+        GITINSIGHT_DATABASE_SCHEMA: ${AUTH_DATABASE_SCHEMA:-public}
+        SPRING_FLYWAY_ENABLED: ${AUTH_FLYWAY_ENABLED:-true}
+        SPRING_FLYWAY_BASELINE_ON_MIGRATE: ${AUTH_FLYWAY_BASELINE_ON_MIGRATE:-true}
         SPRING_DATASOURCE_USERNAME: ${DATABASE_USERNAME:-postgres}
         SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
         EUREKA_URL: http://eureka-server:8761/eureka/
